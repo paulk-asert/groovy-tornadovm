@@ -81,6 +81,8 @@ The Mandelbrot kernel took about 9 ms per 3840×3200 image (13.9 ms for the `@Pa
 built with a Groovy 6.0.1-SNAPSHOT), against about 2.4 s for a parallel stream on the 16 CPU cores.
 Unlike Apple GPUs, this GPU accepts double-precision kernels. A `double` version of the
 Mandelbrot kernel ran, but about 9.5× slower than the `float` one.
+The Flink K-means below also runs there unchanged, with `runWhiskeyKMeansGpu` giving the same
+clusters as `runWhiskeyKMeansCpu`.
 
 ## Whisky clustering with Apache Flink
 
@@ -115,7 +117,6 @@ A few things in the code work around problems found along the way:
 * The source's parallelism is set explicitly. On a small input Flink infers a parallelism of 1 for
   the source, so the cache is written as one partition, and the next job, at parallelism 4, fails
   with `ClusterDatasetCorruptedException`.
-
 * `AssignOperator` is used instead of `fullWindowPartition().mapPartition(...)`. In Flink 2.x,
   `MapPartitionOperator` calls the user function on a separate thread, and records it emits
   can race with the task thread when written to the network. With the local mini cluster that gave
