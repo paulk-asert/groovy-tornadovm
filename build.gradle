@@ -61,7 +61,7 @@ subprojects {
     }
 }
 
-configure([project(':examples')] + (findProject(':parallel') ? [project(':parallel')] : [])) { p ->
+configure([project(':examples'), project(':flink')] + (findProject(':parallel') ? [project(':parallel')] : [])) { p ->
     dependencies {
         compileOnly files("${tornadoHome.get()}/share/java/tornado/tornado-api-${tornadoVersion}.jar")
         compileOnly project(':gpukernel')
@@ -80,11 +80,11 @@ configure([project(':examples')] + (findProject(':parallel') ? [project(':parall
             doFirst {
                 workingDir.mkdirs()
                 def flags = providers.gradleProperty('tornadoFlags').getOrElse('').tokenize()
-                def cp = (p.sourceSets.main.output.classesDirs.files + p.configurations.runtimeClasspath.files).join(File.pathSeparator)
+                def cp = p.sourceSets.main.runtimeClasspath.files.join(File.pathSeparator)
                 environment 'JAVA_HOME', launcher.get().metadata.installationPath.asFile.path
                 environment 'TORNADOVM_HOME', tornadoHome.get()
                 def exe = System.getProperty('os.name').toLowerCase().contains('windows') ? 'tornado.exe' : 'tornado'
-                commandLine(["${tornadoHome.get()}/bin/$exe", *flags, '--classpath', cp, name])
+                commandLine(["${tornadoHome.get()}/bin/$exe", *flags, '--classpath', cp, name, *(opts.args ?: [])])
             }
         }
     }

@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-rootProject.name = 'groovy-tornadovm'
-
 plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
+
+rootProject.name = 'groovy-tornadovm'
 
 include 'gpukernel', 'examples', 'flink'
 
