@@ -20,10 +20,5 @@ plugins {
 
 rootProject.name = 'groovy-tornadovm'
 
-include 'gpukernel', 'examples', 'flink'
-
-// The @Parallel examples need a Groovy with GROOVY-12540, GROOVY-12541 and GROOVY-12542;
-// Groovy 6.0.0 fails to compile them, so they are only built on request (-PwithParallel).
-if (providers.gradleProperty('withParallel').present) {
-    include 'parallel'
-}
+// 'parallel' needs Groovy 6.0.1 or later (GROOVY-12540, GROOVY-12541 and GROOVY-12542)
+include 'gpukernel', 'examples', 'parallel', 'flink'

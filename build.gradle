@@ -15,10 +15,10 @@
  */
 
 // TornadoVM is not used from Maven: its runtime ships as an SDK with native drivers.
-// Point TORNADOVM_HOME (or -PtornadoHome) at an unpacked SDK, e.g. sdk/tornadovm-8.0.0-metal.
+// Point TORNADOVM_HOME (or -PtornadoHome) at an unpacked SDK, e.g. sdk/tornadovm-8.3.0-metal.
 def tornadoHome = providers.gradleProperty('tornadoHome')
     .orElse(providers.environmentVariable('TORNADOVM_HOME'))
-    .orElse(layout.projectDirectory.dir('sdk/tornadovm-8.0.0-metal').asFile.path)
+    .orElse(layout.projectDirectory.dir('sdk/tornadovm-8.3.0-metal').asFile.path)
 
 // -PgroovyHome=/path/to/groovy-install uses a local Groovy (e.g. a snapshot build)
 // instead of org.apache.groovy:groovy:$groovyVersion from Maven Central
@@ -30,7 +30,7 @@ subprojects {
     repositories {
         mavenCentral()
         if (groovyVersion.endsWith('-SNAPSHOT')) {
-            // e.g. -PgroovyVersion=6.0.1-SNAPSHOT, ahead of a release
+            // e.g. -PgroovyVersion=6.0.2-SNAPSHOT, ahead of a release
             maven {
                 url = 'https://repository.apache.org/content/groups/snapshots/'
                 mavenContent { snapshotsOnly() }
@@ -61,7 +61,7 @@ subprojects {
     }
 }
 
-configure([project(':examples'), project(':flink')] + (findProject(':parallel') ? [project(':parallel')] : [])) { p ->
+configure([project(':examples'), project(':parallel'), project(':flink')]) { p ->
     dependencies {
         compileOnly files("${tornadoHome.get()}/share/java/tornado/tornado-api-${tornadoVersion}.jar")
         compileOnly project(':gpukernel')

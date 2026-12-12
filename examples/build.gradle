@@ -16,3 +16,4 @@
 
 example 'VectorAdd'
 example 'Mandelbrot'
+example 'MandelbrotDouble'

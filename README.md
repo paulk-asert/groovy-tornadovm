@@ -4,12 +4,12 @@ Companion code for the Apache Groovy blog posts
 [Running Groovy on the GPU with TornadoVM](https://groovy.apache.org/blog/groovy-tornadovm) and
 [Whiskey Clustering with Groovy and Apache Flink](https://groovy.apache.org/blog/groovy-flink).
 
-It shows Groovy code compiled to GPU kernels by [TornadoVM](https://www.tornadovm.org) 8.0.0:
+It shows Groovy code compiled to GPU kernels by [TornadoVM](https://www.tornadovm.org) 8.3.0:
 
 * a vector add and a Mandelbrot renderer written with TornadoVM's `KernelContext` API,
-  which work with Groovy 6.0.0 today
+  which work with Groovy 6.0.0 or later
 * the same programs written with TornadoVM's `@Parallel` loop annotation, which need
-  the Groovy fixes [GROOVY-12540](https://issues.apache.org/jira/browse/GROOVY-12540),
+  Groovy 6.0.1 or later, for the fixes [GROOVY-12540](https://issues.apache.org/jira/browse/GROOVY-12540),
   [GROOVY-12541](https://issues.apache.org/jira/browse/GROOVY-12541) and
   [GROOVY-12542](https://issues.apache.org/jira/browse/GROOVY-12542)
 * `@GpuKernel`, a small AST transformation that makes float arithmetic in a kernel
@@ -20,28 +20,28 @@ It shows Groovy code compiled to GPU kernels by [TornadoVM](https://www.tornadov
 | Path | What |
 |---|---|
 | `gpukernel/` | the `@GpuKernel` AST transformation |
-| `examples/` | `VectorAdd` and `Mandelbrot` using `KernelContext` (Groovy 6.0.0) |
-| `parallel/` | `VectorAddParallel` and `MandelbrotParallel` using `@Parallel` loops (needs the fixes above) |
+| `examples/` | `VectorAdd` and `Mandelbrot` using `KernelContext` (Groovy 6.0.0+), and `MandelbrotDouble` for GPUs with double-precision support |
+| `parallel/` | `VectorAddParallel` and `MandelbrotParallel` using `@Parallel` loops (Groovy 6.0.1+) |
 | `flink/` | K-means clustering of whisky flavour profiles on Apache Flink 2.3, with the assignment step on the CPU or the GPU |
 
 ## Setup
 
-Requires JDK 21 (used via a Gradle toolchain) and a TornadoVM 8.0.0 SDK for your platform,
-from the [TornadoVM releases page](https://github.com/beehive-lab/TornadoVM/releases/tag/v8.0.0).
+Requires JDK 21 (used via a Gradle toolchain) and a TornadoVM 8.3.0 SDK for your platform,
+from the [TornadoVM releases page](https://github.com/beehive-lab/TornadoVM/releases/tag/v8.3.0).
 The examples were developed on an Apple M4 Pro with the `jdk21` SDKs for macOS:
 
 ```
 mkdir -p sdk && cd sdk
-gh release download v8.0.0 -R beehive-lab/TornadoVM \
-    -p 'tornadovm-8.0.0-jdk21-metal-mac-aarch64.tar.gz' \
-    -p 'tornadovm-8.0.0-jdk21-opencl-mac-aarch64.tar.gz'
+gh release download v8.3.0 -R beehive-lab/TornadoVM \
+    -p 'tornadovm-8.3.0-jdk21-metal-mac-aarch64.tar.gz' \
+    -p 'tornadovm-8.3.0-jdk21-opencl-mac-aarch64.tar.gz'
 for f in *.tar.gz; do tar xzf $f; done
 ```
 
-On Windows, use the `jdk21` OpenCL SDK, `tornadovm-8.0.0-jdk21-opencl-windows-amd64.zip`,
-unzipped into `sdk/` (giving `sdk/tornadovm-8.0.0-opencl`).
+On Windows, use the `jdk21` OpenCL SDK, `tornadovm-8.3.0-jdk21-opencl-windows-amd64.zip`,
+unzipped into `sdk/` (giving `sdk/tornadovm-8.3.0-opencl`).
 
-The build uses `TORNADOVM_HOME` if set, otherwise `sdk/tornadovm-8.0.0-metal`.
+The build uses `TORNADOVM_HOME` if set, otherwise `sdk/tornadovm-8.3.0-metal`.
 Check that TornadoVM can see your GPU with `$TORNADOVM_HOME/bin/tornado --devices`.
 
 ## Running
@@ -49,22 +49,16 @@ Check that TornadoVM can see your GPU with `$TORNADOVM_HOME/bin/tornado --device
 ```
 ./gradlew :examples:runVectorAdd
 ./gradlew :examples:runMandelbrot          # writes examples/build/mandelbrot.png
-TORNADOVM_HOME=$PWD/sdk/tornadovm-8.0.0-opencl ./gradlew :examples:runMandelbrot
+TORNADOVM_HOME=$PWD/sdk/tornadovm-8.3.0-opencl ./gradlew :examples:runMandelbrot
 ./gradlew :examples:runMandelbrot -PtornadoFlags=--printKernel   # show the generated kernel
+./gradlew :parallel:runVectorAddParallel :parallel:runMandelbrotParallel
+./gradlew :examples:runMandelbrotDouble    # needs a GPU with double-precision support, so not Apple's
 ```
 
-The `@Parallel` examples are only built with `-PwithParallel`. Groovy 6.0.0 fails to compile them
-(GROOVY-12540). Until a Groovy release with the fixes is available, use a snapshot build. For a
-`-SNAPSHOT` version, the build also looks in the
-[Apache snapshots repository](https://repository.apache.org/content/groups/snapshots/org/apache/groovy/groovy/):
-
-```
-./gradlew -PwithParallel -PgroovyVersion=6.0.1-SNAPSHOT \
-    :parallel:runVectorAddParallel :parallel:runMandelbrotParallel
-```
-
-Once 6.0.1 is released, `-PwithParallel -PgroovyVersion=6.0.1` will do. To use a local Groovy build
-instead, pass `-PgroovyHome=/path/to/groovy/subprojects/groovy-binary/build/install`.
+The build uses Groovy 6.0.1. Groovy 6.0.0 fails to compile the `@Parallel` examples (GROOVY-12540).
+To try another version, pass `-PgroovyVersion=...`; for a `-SNAPSHOT` version, the build also looks in the
+[Apache snapshots repository](https://repository.apache.org/content/groups/snapshots/org/apache/groovy/groovy/).
+To use a local Groovy build instead, pass `-PgroovyHome=/path/to/groovy/subprojects/groovy-binary/build/install`.
 
 ## Intel GPUs on Windows
 
@@ -72,15 +66,15 @@ The examples also run on Windows 11 with an Intel Arc B390 integrated GPU (Core 
 using the OpenCL SDK above. From Git Bash:
 
 ```
-export TORNADOVM_HOME=$PWD/sdk/tornadovm-8.0.0-opencl
+export TORNADOVM_HOME=$PWD/sdk/tornadovm-8.3.0-opencl
 ./gradlew :examples:runVectorAdd -PtornadoFlags=--devices   # lists the Intel GPU
 ./gradlew :examples:runVectorAdd :examples:runMandelbrot
 ```
 
 The Mandelbrot kernel took about 9 ms per 3840×3200 image (13.9 ms for the `@Parallel` version,
-built with a Groovy 6.0.1-SNAPSHOT), against about 2.4 s for a parallel stream on the 16 CPU cores.
+built with a Groovy 6.0.1-SNAPSHOT) with TornadoVM 8.0.0, against about 2.4 s for a parallel stream on the 16 CPU cores.
 Unlike Apple GPUs, this GPU accepts double-precision kernels. A `double` version of the
-Mandelbrot kernel ran, but about 9.5× slower than the `float` one.
+Mandelbrot kernel (`:examples:runMandelbrotDouble`) ran, but about 9.5× slower than the `float` one.
 The Flink K-means below also runs there unchanged, with `runWhiskeyKMeansGpu` giving the same
 clusters as `runWhiskeyKMeansCpu`.
 
@@ -132,7 +126,18 @@ A few things in the code work around problems found along the way:
 on TornadoVM's CUDA backend in a Google Colab GPU runtime, using `bash` cells from the normal Python runtime:
 it installs JDK 21 and the `jdk21-cuda-linux-amd64` SDK, then runs the Gradle tasks above.
 [Open it in Colab](https://colab.research.google.com/github/paulk-asert/groovy-tornadovm/blob/main/notebooks/tornadovm-cuda-colab.ipynb).
-It has been run on a Colab Tesla T4 runtime (CUDA 13.0), where the `KernelContext` examples work unchanged.
+It has been run on a Colab Tesla T4 runtime (CUDA 13.0), where the `KernelContext` and `@Parallel` examples
+both work unchanged. With TornadoVM 8.3.0, the Mandelbrot image took 19.7 ms and 29.8 ms respectively, from a single run.
+
+The notebook can also be run from a terminal with the
+[Colab CLI](https://github.com/googlecolab/google-colab-cli). The longer timeout is needed because
+some cells print nothing for a while:
+
+```
+colab new -s tornado --gpu T4
+colab exec -s tornado --timeout 600 -f notebooks/tornadovm-cuda-colab.ipynb
+colab stop -s tornado
+```
 
 ## License
 
