@@ -71,10 +71,10 @@ export TORNADOVM_HOME=$PWD/sdk/tornadovm-8.3.0-opencl
 ./gradlew :examples:runVectorAdd :examples:runMandelbrot
 ```
 
-The Mandelbrot kernel took about 9 ms per 3840×3200 image (13.9 ms for the `@Parallel` version,
-built with a Groovy 6.0.1-SNAPSHOT) with TornadoVM 8.0.0, against about 2.4 s for a parallel stream on the 16 CPU cores.
+The Mandelbrot kernel took about 9 ms per 3840×3200 image (17–19 ms for the `@Parallel` version),
+against 2.1–2.7 s for a parallel stream on the 16 CPU cores.
 Unlike Apple GPUs, this GPU accepts double-precision kernels. A `double` version of the
-Mandelbrot kernel (`:examples:runMandelbrotDouble`) ran, but about 9.5× slower than the `float` one.
+Mandelbrot kernel (`:examples:runMandelbrotDouble`) took about 84 ms, so it ran about 9.5× slower than the `float` one.
 The Flink K-means below also runs there unchanged, with `runWhiskeyKMeansGpu` giving the same
 clusters as `runWhiskeyKMeansCpu`.
 
@@ -127,7 +127,8 @@ on TornadoVM's CUDA backend in a Google Colab GPU runtime, using `bash` cells fr
 it installs JDK 21 and the `jdk21-cuda-linux-amd64` SDK, then runs the Gradle tasks above.
 [Open it in Colab](https://colab.research.google.com/github/paulk-asert/groovy-tornadovm/blob/main/notebooks/tornadovm-cuda-colab.ipynb).
 It has been run on a Colab Tesla T4 runtime (CUDA 13.0), where the `KernelContext` and `@Parallel` examples
-both work unchanged. With TornadoVM 8.3.0, the Mandelbrot image took 19.7 ms and 29.8 ms respectively, from a single run.
+both work unchanged. With TornadoVM 8.3.0, the Mandelbrot image took 16–20 ms and about 30 ms respectively, over two runs,
+and `MandelbrotDouble` took 175.5 ms, from a single run.
 
 The notebook can also be run from a terminal with the
 [Colab CLI](https://github.com/googlecolab/google-colab-cli). The longer timeout is needed because
